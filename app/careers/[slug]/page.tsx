@@ -6,6 +6,8 @@ import { ArrowLeft, Briefcase, Mail, MapPin } from "lucide-react";
 import { getAllRoleSlugs, getRoleBySlug, type Role } from "@/lib/careers";
 import ApplyButton, { StickyApplyButton } from "./ApplyButton";
 import { BRAND, NAP } from "@/lib/constants";
+import SchemaJsonLd from "@/components/SchemaJsonLd";
+import { breadcrumbSchema } from "@/lib/schema";
 
 export const dynamic = "force-dynamic";
 
@@ -30,15 +32,95 @@ export async function generateMetadata({ params }: RouteParams): Promise<Metadat
   };
 }
 
+type WorkArrangement = "remote" | "hybrid" | "in-person";
+
+/**
+ * From the API's Job_Type (role.jobType). role.workType can't be used here: it is
+ * "remote" for both remote and hybrid jobs and "hybrid" for everything else.
+ * Field-Based, On-Site, Contract and anything unknown are in person.
+ */
+function getWorkArrangement(role: Role): WorkArrangement {
+  const jobType = (role.jobType || "").toLowerCase();
+  if (jobType.includes("remote")) return "remote";
+  if (jobType.includes("hybrid")) return "hybrid";
+  return "in-person";
+}
+
+const LOCATION_REQUIREMENT: Record<WorkArrangement, { body: string; note: string }> = {
+  remote: {
+    body: "This is a remote position; however, candidates must be located in the same country, city, or region where the job is posted. The successful candidate must be available to attend a local office, meeting, training session, or company event if requested.",
+    note: "Please only apply if you are based in the location listed on this job posting. Remote does not mean the position is open worldwide.",
+  },
+  hybrid: {
+    body: "This is a hybrid position. You will split your time between working from home and working in person at a local office or site in the location listed on this job posting.",
+    note: "Please only apply if you live within commuting distance of the location listed on this job posting.",
+  },
+  "in-person": {
+    body: "This is not a remote position. The work is done in person at the location listed on this job posting or at sites in the surrounding area.",
+    note: "Please only apply if you live in or can reliably travel to the location listed on this job posting.",
+  },
+};
+
+function buildJobPostingSchema(role: Role) {
+  const url = `${BRAND.url}/careers/${role.slug}`;
+  const countryCode =
+    role.country === "United States" ? "US" : role.country === "Canada" ? "CA" : role.country;
+  return {
+    "@context": "https://schema.org",
+    "@type": "JobPosting",
+    "@id": `${url}#jobposting`,
+    title: role.title,
+    description: role.htmlDescription || role.title,
+    identifier: {
+      "@type": "PropertyValue",
+      name: BRAND.name,
+      value: role.jobId,
+    },
+    datePosted: role.postingStartDate,
+    employmentType: role.type.toLowerCase().includes("full") ? "FULL_TIME" : "OTHER",
+    hiringOrganization: {
+      "@type": "Organization",
+      name: BRAND.name,
+      sameAs: BRAND.url,
+    },
+    jobLocation: {
+      "@type": "Place",
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: role.city,
+        addressRegion: role.province,
+        addressCountry: countryCode,
+      },
+    },
+    // Only fully remote jobs are marked remote; hybrid and in-person jobs keep the default.
+    ...(getWorkArrangement(role) === "remote"
+      ? {
+          jobLocationType: "TELECOMMUTE",
+          applicantLocationRequirements: { "@type": "Country", name: role.country },
+        }
+      : {}),
+    url,
+  };
+}
+
 export default async function CareerRolePage({ params }: RouteParams) {
   const role = await getRoleBySlug(params.slug);
   if (!role) notFound();
 
   const shareUrl = `${BRAND.url}/careers/${role.slug}`;
   const shareSubject = `${role.title} at Bridgepoint Maintenance`;
+  const locationRequirement = LOCATION_REQUIREMENT[getWorkArrangement(role)];
 
   return (
     <main className="bg-white">
+      <SchemaJsonLd data={buildJobPostingSchema(role)} />
+      <SchemaJsonLd
+        data={breadcrumbSchema([
+          { name: "Home", url: BRAND.url },
+          { name: "Careers", url: `${BRAND.url}/careers` },
+          { name: role.title, url: shareUrl },
+        ])}
+      />
       {/* Dark Hero Section */}
       <section className="bg-navy text-white relative overflow-hidden py-16 lg:py-24">
         <div
@@ -104,7 +186,7 @@ export default async function CareerRolePage({ params }: RouteParams) {
                 </div>
 
                 <div>
-                  <ApplyButton role={role.title} jobId={role.jobId} locId={role.locId || ""} workType={role.workType} variant="primary" />
+                  <ApplyButton role={role.title} jobId={role.jobId} locId={role.locId || ""} workType={role.workType} customFields={role.customFields} variant="primary" />
                 </div>
               </div>
             </div>
@@ -140,12 +222,8 @@ export default async function CareerRolePage({ params }: RouteParams) {
               <div className="rounded-2xl bg-steel-50 p-5 border border-steel-100">
                 <h3 className="text-sm font-bold text-navy mb-2 tracking-wider">Important Location Requirement:</h3>
                 <div className="text-xs text-steel-600 space-y-3 leading-relaxed">
-                  <p>
-                    This is a remote position; however, candidates must be located in the same country, city, or region where the job is posted. The successful candidate must be available to attend a local office, meeting, training session, or company event if requested.
-                  </p>
-                  <p className="font-semibold text-navy">
-                    Please only apply if you are based in the location listed on this job posting. Remote does not mean the position is open worldwide.
-                  </p>
+                  <p>{locationRequirement.body}</p>
+                  <p className="font-semibold text-navy">{locationRequirement.note}</p>
                 </div>
               </div>
             </aside>
@@ -267,7 +345,7 @@ export default async function CareerRolePage({ params }: RouteParams) {
 
               {/* Action row at bottom */}
               <div className="mt-12 flex flex-wrap gap-4 border-t border-steel-100 pt-10">
-                <ApplyButton role={role.title} jobId={role.jobId} locId={role.locId || ""} workType={role.workType} variant="primary" />
+                <ApplyButton role={role.title} jobId={role.jobId} locId={role.locId || ""} workType={role.workType} customFields={role.customFields} variant="primary" />
                 <Link
                   href="/careers#positions"
                   className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-steel-200 bg-white px-6 py-3.5 text-sm font-bold text-navy transition-colors hover:border-steel-400 hover:bg-steel-50"
@@ -282,7 +360,7 @@ export default async function CareerRolePage({ params }: RouteParams) {
       </section>
 
       {/* Mobile Sticky Apply Button */}
-      <StickyApplyButton role={role.title} jobId={role.jobId} locId={role.locId || ""} workType={role.workType} />
+      <StickyApplyButton role={role.title} jobId={role.jobId} locId={role.locId || ""} workType={role.workType} customFields={role.customFields} />
     </main>
   );
 }

@@ -1,3 +1,13 @@
+/** Extra per-job question shown in the Apply form. Configured in the portal. */
+export interface CustomField {
+  /** Answer is submitted as `custom_fields[key]`. */
+  key: string;
+  type: "text" | "link";
+  label: string;
+  help: string | null;
+  required: boolean;
+}
+
 export interface Role {
   slug: string;
   title: string;
@@ -22,6 +32,8 @@ export interface Role {
   workType: "remote" | "hybrid";
   category: string;
   categories: string[];
+  /** Extra Apply form questions, in API order. Empty when the job has none. */
+  customFields: CustomField[];
 }
 
 export function parseCategories(raw: any): string[] {
@@ -66,6 +78,31 @@ interface ApiJob {
   location_id?: string;
   Date_Opened?: string;
   Role_Category?: string;
+  custom_fields?: ApiCustomField[] | null;
+}
+
+interface ApiCustomField {
+  key?: string;
+  type?: string;
+  label?: string;
+  help?: string | null;
+  required?: boolean;
+}
+
+/** Unknown types fall back to text; a missing `required` means optional. */
+function normalizeCustomFields(fields?: ApiCustomField[] | null): CustomField[] {
+  if (!Array.isArray(fields)) return [];
+  return fields.flatMap((field) =>
+    field?.key
+      ? [{
+          key: field.key,
+          type: field.type === "link" ? ("link" as const) : ("text" as const),
+          label: field.label || field.key,
+          help: field.help || null,
+          required: field.required === true,
+        }]
+      : []
+  );
 }
 
 export async function fetchRolesLocal(): Promise<Role[]> {
@@ -244,6 +281,7 @@ export async function fetchRolesLocal(): Promise<Role[]> {
         workType: isRemote ? "remote" : "hybrid",
         categories: parsedCats,
         category: parsedCats.join(", "),
+        customFields: normalizeCustomFields(job.custom_fields),
       };
     });
   } catch (error) {
