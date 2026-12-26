@@ -10,16 +10,12 @@ import {
   Hammer,
   CheckCircle2,
 } from "lucide-react";
-import PageHero from "@/components/PageHero";
+import { CareersJobs } from "@/careers-site/careers-page";
 import SectionHeading from "@/components/SectionHeading";
 import CTASection from "@/components/CTASection";
 import FaqAccordion from "@/components/FaqAccordion";
 import { NAP } from "@/lib/constants";
 import { IMAGES } from "@/lib/images";
-import { fetchRolesLocal } from "@/lib/careers";
-import { CareersFilterProvider } from "./careers-filter-context";
-import JobFilterControls from "./job-filter-controls";
-import JobFilterList from "./job-filter-list";
 
 export const dynamic = "force-dynamic";
 
@@ -84,6 +80,7 @@ export const metadata = {
   title: "Careers at Bridgepoint Maintenance | Trades Jobs Across Canada and the US",
   description:
     "Careers at Bridgepoint Maintenance. plumbing, electrical, HVAC, and general trades roles across Canada and the US. Apply today.",
+  alternates: { canonical: "https://www.bridgepointmaintenance.com/careers" },
 };
 
 const TRADES = [
@@ -121,33 +118,10 @@ const PERKS = [
   "Growth opportunities as Bridgepoint scales province-wide",
 ];
 
-export default async function CareersPage() {
-  const allRoles = await fetchRolesLocal();
+export default function CareersPage() {
   return (
     <>
-      <PageHero
-        eyebrow="Careers"
-        title="Join the Bridgepoint trades network."
-        description="Bridgepoint hires licensed trades. plumbing, electrical, HVAC, and general. to service property managers, commercial owners, and multifamily operators across Canada and the US."
-        crumbs={[{ name: "Home", href: "/" }, { name: "Careers" }]}
-        image={IMAGES.workCrew}
-        imageAlt={IMAGES.workCrewAlt}
-        size="compact"
-      >
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <a href="#positions" className="btn-accent">
-            View open positions
-            <ArrowRight className="h-4 w-4" />
-          </a>
-          <a
-            href={`mailto:${NAP.careersEmail}`}
-            className="btn-ghost-light"
-          >
-            <Mail className="h-4 w-4" />
-            {NAP.careersEmail}
-          </a>
-        </div>
-      </PageHero>
+      <CareersJobs intro="Bridgepoint hires licensed trades: plumbing, electrical, HVAC and general, to service property managers, commercial owners and multifamily operators across Canada and the US." />
 
       <section className="bg-white section">
         <div className="container-bp">
@@ -355,27 +329,6 @@ export default async function CareersPage() {
           <div className="lg:col-span-7">
             <FaqAccordion items={CAREERS_FAQ} />
           </div>
-        </div>
-      </section>
-
-      <section id="positions" className="bg-steel-50 section">
-        <div className="container-bp">
-          <div className="mb-10">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-cyan-700 mb-2">Open positions</p>
-            <h2 className="font-display text-3xl md:text-4xl font-bold text-navy text-balance">
-              We are actively hiring.
-            </h2>
-            <p className="mt-3 text-base text-steel-500 max-w-xl">
-              Active openings across our GTA operations and Florida expansion. Click a role to view the full description and apply.
-            </p>
-          </div>
-
-          <CareersFilterProvider allRoles={allRoles}>
-            <div className="mb-10">
-              <JobFilterControls />
-            </div>
-            <JobFilterList />
-          </CareersFilterProvider>
         </div>
       </section>
 
