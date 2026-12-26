@@ -17,6 +17,7 @@ import {
   videosOf,
   writeFilters,
 } from "./filters";
+import { flagCode } from "./flags";
 import { JobVideos } from "./job-videos";
 import { Press, Tags } from "./pieces";
 import { FilterFields, opened, SearchBoxes, useFilters } from "./search-parts";
@@ -121,11 +122,28 @@ function JobCard({ result: { job, places } }: { result: Result }) {
   );
 }
 
+/** The country's flag, for show: its name is always beside it. */
+function Flag({ country }: { country: string }) {
+  const code = flagCode(country);
+  if (!code) return null;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={`/flags/${code}.svg`}
+      alt=""
+      width={24}
+      height={16}
+      loading="lazy"
+      className="mr-2.5 inline-block h-4 w-6 rounded-[3px] object-cover align-[-0.125rem] ring-1 ring-site-ink/10"
+    />
+  );
+}
+
 function Places({ results, query }: { results: Result[]; query: string }) {
   const [all, setAll] = useState(false);
   const groups = groupPlaces(results);
   if (!groups.length) return null;
-  // A long list shows its first rows, then "Show all": the jobs should not be far below.
+  // A long list shows its first rows, then "Show all".
   const rows = (g: PlaceGroup) => 1 + g.cities.length + (g.anywhere ? 1 : 0);
   const total = groups.reduce((sum, g) => sum + rows(g), 0);
   let used = 0;
@@ -171,6 +189,7 @@ function Places({ results, query }: { results: Result[]; query: string }) {
                 className={`${row} border-site-ink !pt-0 font-semibold`}
               >
                 <span>
+                  <Flag country={g.country ?? g.name} />
                   {g.name}
                   {g.country && <span className="font-normal text-site-mute">, {g.country}</span>}
                 </span>
@@ -222,7 +241,7 @@ function Places({ results, query }: { results: Result[]; query: string }) {
 /* ---------- the search ---------- */
 
 /**
- * Search and filters, then "Jobs by place", then the jobs: one card for each title, with its places inside.
+ * Search and filters, then the jobs (one card for each title, with its places inside), then "Jobs by place".
  * On a place's own page (`here`), the place list is left out and the place box searches within it.
  */
 export function JobSearch({ jobs: all, here }: { jobs: Job[]; here?: string }) {
@@ -336,8 +355,6 @@ export function JobSearch({ jobs: all, here }: { jobs: Job[]; here?: string }) {
         </form>
       </search>
 
-      {!here && <Places results={results} query={carry} />}
-
       {f.view === "videos" && (
         <JobVideos
           videos={videos}
@@ -399,6 +416,8 @@ export function JobSearch({ jobs: all, here }: { jobs: Job[]; here?: string }) {
           </Press>
         )}
       </section>
+
+      {!here && <Places results={results} query={carry} />}
     </div>
   );
 }
