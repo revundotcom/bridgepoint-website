@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import { siteTheme } from "./careers-site/site-theme";
 
 /**
  * Bridgepoint Maintenance - design tokens
@@ -11,10 +12,13 @@ const config: Config = {
     "./app/**/*.{ts,tsx}",
     "./components/**/*.{ts,tsx}",
     "./lib/**/*.{ts,tsx}",
+    "./careers-site/**/*.{ts,tsx}",
   ],
   theme: {
     extend: {
+      borderRadius: siteTheme.borderRadius,
       colors: {
+        ...siteTheme.colors,
         navy: {
           DEFAULT: "#0F2441",
           50: "#E8EDF3",
@@ -86,6 +90,7 @@ const config: Config = {
         },
       },
       fontFamily: {
+        ...siteTheme.fontFamily,
         sans: [
           "var(--font-work-sans)",
           "Work Sans",
@@ -105,6 +110,7 @@ const config: Config = {
         ],
       },
       fontSize: {
+        ...siteTheme.fontSize,
         // Pixelpedia-style display scale (95px hero, tight leading)
         "display-xl": ["clamp(3rem, 8vw, 5.95rem)", { lineHeight: "0.92", letterSpacing: "-0.03em" }],
         "display-lg": ["clamp(2.5rem, 6vw, 4.25rem)", { lineHeight: "0.95", letterSpacing: "-0.025em" }],
@@ -121,6 +127,7 @@ const config: Config = {
         container: "1240px",
       },
       boxShadow: {
+        ...siteTheme.boxShadow,
         // Cyan-tinted, navy-toned shadow stack for premium depth
         soft: "0 1px 2px rgba(15, 36, 65, 0.06), 0 4px 12px rgba(15, 36, 65, 0.07)",
         sm: "0 1px 2px rgba(15, 36, 65, 0.05), 0 2px 6px rgba(15, 36, 65, 0.04)",

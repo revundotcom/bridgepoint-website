@@ -1,4 +1,5 @@
 {
+  "git": { "deploymentEnabled": { "careers-langford-design": false } },
   "redirects": [
     {
       "source": "/:cityState([a-z0-9-]+-[a-z]{2})-carpentry",

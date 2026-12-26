@@ -1,3 +1,5 @@
+import { careersPaths } from "@/careers-site/routes";
+import { client } from "@/careers-site/client";
 import { BRAND } from "@/lib/constants";
 import { SERVICE_PAGES } from "@/lib/silo-services";
 import { EMERGENCY_PAGES } from "@/lib/silo-emergency";
@@ -7,7 +9,7 @@ import { RESOURCE_PAGES } from "@/lib/silo-resources";
 import { SILO_PAGES, CITY_HUBS } from "@/lib/silo";
 import { PROVINCES, citySlug } from "@/lib/locations-data";
 
-export const dynamic = "force-static";
+export const dynamic = "force-dynamic";
 
 const STATIC_PAGES = [
   "",
@@ -35,7 +37,8 @@ const HUB_PAGES = [
   "/resources",
 ];
 
-export function GET() {
+export async function GET() {
+  const jobPages = await careersPaths();
   const today = new Date().toISOString().split("T")[0];
 
   const provinceUrls = PROVINCES.map((p) => `${BRAND.url}/locations/${p.slug}`);
@@ -61,6 +64,7 @@ export function GET() {
     ...provinceUrls,
     ...provinceCityUrls,
     ...cityEmergencyHubUrls,
+    ...(jobPages ?? []).map((path) => client.url + path),
   ];
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
@@ -79,6 +83,10 @@ ${urls
   return new Response(xml, {
     headers: {
       "Content-Type": "application/xml",
+      // Kept for an hour: the open jobs change. Not kept when they could not be read.
+      "Cache-Control": jobPages
+        ? "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400"
+        : "no-store",
     },
   });
 }
