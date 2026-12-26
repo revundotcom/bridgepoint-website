@@ -153,7 +153,7 @@ me:Montenegro
 ms:Montserrat
 ma:Morocco
 mz:Mozambique
-mm:Myanmar|Burma
+mm:Myanmar|Burma|Myanmar (Burma)
 na:Namibia
 nr:Nauru
 np:Nepal
@@ -181,7 +181,6 @@ ph:Philippines
 pn:Pitcairn Islands
 pl:Poland
 pt:Portugal
-xa:Pseudo-Accents
 pr:Puerto Rico
 qa:Qatar
 cg:Republic of the Congo|Congo
@@ -242,7 +241,7 @@ ug:Uganda
 ua:Ukraine
 ae:United Arab Emirates
 gb:United Kingdom|UK|Great Britain
-us:United States|United States of America|USA
+us:United States|United States of America|USA|US
 uy:Uruguay
 uz:Uzbekistan
 vu:Vanuatu
@@ -256,7 +255,17 @@ zm:Zambia
 zw:Zimbabwe
 `;
 
-const key = (name: string) => name.trim().toLowerCase().replace(/’/g, "'").replace(/&/g, "and").replace(/^the /, "");
+/** The same country however it is spelled: no accents or full stops, "and" for "&", "St" for "Saint". */
+const key = (name: string) =>
+  name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f.]/g, "")
+    .toLowerCase()
+    .replace(/’/g, "'")
+    .replace(/&/g, "and")
+    .replace(/\bsaint\b/g, "st")
+    .trim()
+    .replace(/^the /, "");
 
 const CODES = new Map(
   COUNTRIES.trim().split("\n").flatMap((row) => {
